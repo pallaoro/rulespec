@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { parse, stringify } from "yaml";
-import { validate, type Rule, type Source, type Example } from "./schema.js";
+import { validate, type Rule, type Source, type Example, type When } from "./schema.js";
 import { compileRule } from "./compiler.js";
 
 async function readAndValidate(path: string) {
@@ -66,6 +66,34 @@ export async function setDomain(path: string, domain: string): Promise<void> {
     throw new Error(`Invalid rulespec file:\n${messages}`);
   }
   await writeFile(path, stringify(raw), "utf-8");
+}
+
+// --- When the rule set applies ---
+
+/**
+ * Set the rule set's `when` block, replacing any there is, or remove it with
+ * null. The block goes right after `domain` (and `model`), where a reader looks
+ * for what the set is about.
+ */
+export async function setWhen(path: string, when: When | null): Promise<void> {
+  const raw = await readRaw(path);
+  const anchor = "model" in raw ? "model" : "domain";
+  const updated: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (key === "when") continue;
+    updated[key] = value;
+    if (key === anchor && when) updated.when = when;
+  }
+  if (when && !("when" in updated)) updated.when = when;
+
+  const result = validate(updated);
+  if (!result.ok) {
+    const messages = result.errors
+      .map((e) => `  ${e.path}: ${e.message}`)
+      .join("\n");
+    throw new Error(`Invalid rulespec file:\n${messages}`);
+  }
+  await writeFile(path, stringify(updated), "utf-8");
 }
 
 // --- Rules ---

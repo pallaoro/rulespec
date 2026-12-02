@@ -6,14 +6,14 @@
 // via `openclaw plugins install rulespec`.
 export { default } from "./plugin/index.js";
 
-export type { Intent, Rule, RulespecFile, Source, Example } from "./schema.js";
+export type { Intent, Rule, RulespecFile, Source, Example, Trigger, When } from "./schema.js";
 export type { CompileOptions } from "./compiler.js";
 export type { EmitOptions } from "./emitter.js";
 export { compileRule, compileRules } from "./compiler.js";
 export { emitRulesMd, emitDirName } from "./emitter.js";
 export { generatePrompt } from "./generate.js";
 export { parseRulespecFile } from "./parser.js";
-export { validate } from "./schema.js";
+export { validate, TRIGGERS } from "./schema.js";
 export {
   addRule,
   editRule,
@@ -23,6 +23,7 @@ export {
   addExample,
   removeExample,
   setDomain,
+  setWhen,
   replaceInFile,
   addRuleExample,
   removeRuleExample,

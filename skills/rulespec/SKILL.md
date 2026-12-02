@@ -48,6 +48,17 @@ rulespec init --domain "invoice processing" -a claude-code -g # → ~/.claude/sk
 rulespec set-domain "customer support"                       # Change the domain
 ```
 
+### When the rule set applies
+Without this, a rule set applies on every run. Declare it when the rules are only for one kind of work:
+```bash
+rulespec set-when --trigger match --description "Processing an incoming vendor invoice" --request-starts-with "Invoice run:"
+rulespec set-when --trigger model_decision --description "Questions about refunds"   # agent reads them when the task fits
+rulespec set-when --trigger manual --description "Quarterly audit"                   # only when invoked by name
+rulespec set-when --trigger always_on --description "Any support chat"
+rulespec set-when --clear                                                            # remove: back to every run
+```
+`match` applies the set to a run whose first request starts with one of the `--request-starts-with` texts (case-sensitive; repeat the flag for more). `--description` is one line and becomes the SKILL.md description. `set-when` replaces the whole block. Run `rulespec emit` afterwards.
+
 Supported agents for `-a`: `claude-code`, `cursor`, `openclaw`, `codex`, `opencode`, `windsurf`, `amp`, `augment`, `gemini-cli`, `github-copilot`. Anywhere else: pass `--outdir <path>`.
 
 Once set at init, every other command auto-discovers the source — no need to repeat `-a`.

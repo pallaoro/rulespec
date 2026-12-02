@@ -18,18 +18,19 @@ rulespec treats each rule as an independent, validated unit. Add, edit, or remov
 
 ## Use the native tools
 
-This plugin registers **16 native OpenClaw tools** — call them directly instead of shelling out to the CLI. They run in-process (no subprocess), accept structured params, and surface real return values.
+This plugin registers **17 native OpenClaw tools** — call them directly instead of shelling out to the CLI. They run in-process (no subprocess), accept structured params, and surface real return values.
 
 ### Setup
 | Tool | Inputs | What it does |
 |------|--------|--------------|
 | `rulespec_init` | `{ domain, agent?, global?, file? }` | Scaffold a new `rulespec.yaml`. Defaults to `skills/<slug>/rulespec.yaml`. Pass `agent` for a specific agent's skills dir (`claude-code`, `cursor`, `openclaw`, `codex`, `opencode`), or `global: true` (with `agent`) to use the agent's *global* skills dir. |
 | `rulespec_set_domain` | `{ domain, path? }` | Change the domain of an existing `rulespec.yaml`. |
+| `rulespec_set_when` | `{ trigger, description, request_starts_with?, path? }` or `{ clear: true, path? }`. `trigger` is `"always_on" \| "model_decision" \| "match" \| "manual"` | Declare when the rule set applies, replacing any earlier declaration. `match` needs `request_starts_with`: the set applies to a run whose first request starts with one of them (case-sensitive). `description` is one line and becomes the SKILL.md description. `clear: true` removes it, so the set applies on every run. Emit afterwards. |
 
 ### Rules
 | Tool | Inputs | What it does |
 |------|--------|--------------|
-| `rulespec_list` | `{ path? }` | Read a `rulespec.yaml` and return its domain, rules, sources, examples. |
+| `rulespec_list` | `{ path? }` | Read a `rulespec.yaml` and return its domain, `when`, rules, sources, examples. |
 | `rulespec_add_rule` | `{ id, rule, context, intent, path? }` — `intent` is `"enforce" \| "inform" \| "suggest"` | Append a new rule. `prompt` is auto-compiled from `rule` + `context` + `intent`. |
 | `rulespec_edit_rule` | `{ id, rule?, context?, intent?, path? }` | Update one or more fields. Recompiles `prompt`. |
 | `rulespec_remove_rule` | `{ id, path? }` | Remove a rule. Fails if it would leave zero rules. |
