@@ -2,12 +2,13 @@
   "id": "rulespec",
   "name": "rulespec",
   "description": "Business rules as structured YAML data, compiled into LLM-ready SKILL.md prompts. Native tools for the full lifecycle (init, list, add/edit/remove rule, sources, examples, compile, validate, emit, replace).",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "skills": ["./skills/rulespec-plugin"],
   "contracts": {
     "tools": [
       "rulespec_init",
       "rulespec_set_domain",
+      "rulespec_set_when",
       "rulespec_list",
       "rulespec_add_rule",
       "rulespec_edit_rule",

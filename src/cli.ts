@@ -9,6 +9,7 @@ import { compile } from "./commands/compile.js";
 import { validateCmd } from "./commands/validate.js";
 import { emit } from "./commands/emit.js";
 import { setDomainCmd } from "./commands/set-domain.js";
+import { setWhenCmd } from "./commands/set-when.js";
 import { addSourceCmd } from "./commands/add-source.js";
 import { removeSourceCmd } from "./commands/remove-source.js";
 import { addExampleCmd } from "./commands/add-example.js";
@@ -18,7 +19,7 @@ import { addRuleExampleCmd } from "./commands/add-rule-example.js";
 import { removeRuleExampleCmd } from "./commands/remove-rule-example.js";
 
 const SHORT_ALIASES: Record<string, string> = { a: "agent", g: "global" };
-const BOOLEAN_FLAGS = new Set(["global"]);
+const BOOLEAN_FLAGS = new Set(["global", "clear"]);
 
 function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
@@ -106,6 +107,7 @@ Usage:
 Commands:
   init                    Scaffold a skill folder for {domain} (--domain required)
   set-domain <domain>     Set the domain name
+  set-when                Declare when the rule set applies (or --clear)
   add                     Add a new rule
   edit <id>               Modify an existing rule
   remove <id>             Remove a rule by id
@@ -131,6 +133,14 @@ Init options:
                           Folder lands in that agent's skills dir instead of skills/
   -g, --global            Use the agent's user-global skills dir (~/.<agent>/skills)
                           Requires --agent
+
+When options (set-when):
+  --trigger <type>        always_on, model_decision, match, or manual
+  --description <text>    The situation the rules are for (one line)
+  --request-starts-with <text>
+                          With match: a run applies the set when its first
+                          request starts with this text. Repeat for more.
+  --clear                 Remove the block (the set applies on every run)
 
 Rule options (add / edit):
   --id <id>               Rule id (kebab-case, required for add)
@@ -185,6 +195,9 @@ async function main(): Promise<void> {
         process.exit(1);
       }
       await setDomainCmd(file, rest[0]);
+      break;
+    case "set-when":
+      await setWhenCmd(file, flags, rest);
       break;
     case "add":
       await add(file, flags);

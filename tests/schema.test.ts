@@ -177,3 +177,64 @@ describe("validate per-rule examples", () => {
     }
   });
 });
+
+describe("validate when", () => {
+  const errorsOf = (when: unknown, domain = "test") => {
+    const result = validate({ ...validBase, domain, when });
+    return result.ok ? [] : result.errors;
+  };
+
+  it("accepts a file without when", () => {
+    expect(validate(validBase).ok).toBe(true);
+  });
+
+  it("accepts each trigger", () => {
+    expect(errorsOf({ trigger: "always_on", description: "Any support chat" })).toEqual([]);
+    expect(errorsOf({ trigger: "model_decision", description: "Refund questions" })).toEqual([]);
+    expect(errorsOf({ trigger: "manual", description: "Quarterly audit" })).toEqual([]);
+    expect(
+      errorsOf({
+        trigger: "match",
+        description: "Processing an incoming vendor invoice",
+        request_starts_with: ["Invoice run:", "Credit note run:"],
+      }),
+    ).toEqual([]);
+  });
+
+  it("rejects an unknown trigger", () => {
+    expect(errorsOf({ trigger: "glob", description: "x" })[0].path).toBe("when.trigger");
+  });
+
+  it("requires a one-line description", () => {
+    expect(errorsOf({ trigger: "always_on" })[0].path).toBe("when.description");
+    expect(errorsOf({ trigger: "always_on", description: "two\nlines" })[0].message).toMatch(/single line/);
+  });
+
+  it("rejects a description that makes the SKILL.md description over 1024 characters", () => {
+    const errors = errorsOf({ trigger: "always_on", description: "x".repeat(900) }, "d".repeat(200));
+    expect(errors[0].path).toBe("when.description");
+    expect(errors[0].message).toMatch(/over the 1024/);
+  });
+
+  it("requires request_starts_with for match", () => {
+    expect(errorsOf({ trigger: "match", description: "x" })[0].path).toBe("when.request_starts_with");
+    expect(errorsOf({ trigger: "match", description: "x", request_starts_with: [] })[0].path).toBe(
+      "when.request_starts_with",
+    );
+    expect(errorsOf({ trigger: "match", description: "x", request_starts_with: [""] })[0].path).toBe(
+      "when.request_starts_with[0]",
+    );
+    expect(
+      errorsOf({ trigger: "match", description: "x", request_starts_with: [" Invoice run:"] })[0].message,
+    ).toMatch(/whitespace/);
+  });
+
+  it("refuses request_starts_with on other triggers", () => {
+    const errors = errorsOf({ trigger: "always_on", description: "x", request_starts_with: ["Invoice run:"] });
+    expect(errors[0].message).toBe("Only applies to trigger: match");
+  });
+
+  it("rejects unknown keys inside when", () => {
+    expect(errorsOf({ trigger: "always_on", description: "x", globs: "**/*.ts" })[0].path).toBe("when.globs");
+  });
+});

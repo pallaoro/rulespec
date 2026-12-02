@@ -1,7 +1,15 @@
 import { parseRulespecFile } from "../parser.js";
 
 export async function list(file: string): Promise<void> {
-  const { rules } = await parseRulespecFile(file);
+  const { rules, when } = await parseRulespecFile(file);
+
+  if (when) {
+    console.log(`WHEN  ${when.trigger}: ${when.description}`);
+    for (const prefix of when.request_starts_with ?? []) {
+      console.log(`      request starts with ${JSON.stringify(prefix)}`);
+    }
+    console.log("");
+  }
 
   const idWidth = Math.max(4, ...rules.map((r) => r.id.length));
   const intentWidth = 7;

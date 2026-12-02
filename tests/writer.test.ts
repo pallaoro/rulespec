@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { addRule, removeRule } from "../src/writer.js";
+import { addRule, removeRule, setWhen } from "../src/writer.js";
+import { readFile } from "node:fs/promises";
+import { parse } from "yaml";
 import { parseRulespecFile } from "../src/parser.js";
 import { copyFile, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -71,5 +73,41 @@ describe("removeRule", () => {
 
   it("throws on non-existent id", async () => {
     await expect(removeRule(TMP, "no-such-rule")).rejects.toThrow(/not found/);
+  });
+});
+
+describe("setWhen", () => {
+  const when = {
+    trigger: "match" as const,
+    description: "Processing an incoming vendor invoice",
+    request_starts_with: ["Invoice run:"],
+  };
+
+  it("adds the block right after domain", async () => {
+    await setWhen(TMP, when);
+    const file = await parseRulespecFile(TMP);
+    expect(file.when).toEqual(when);
+    const keys = Object.keys(parse(await readFile(TMP, "utf-8")));
+    expect(keys.slice(0, 3)).toEqual(["schema", "domain", "when"]);
+  });
+
+  it("replaces an earlier block, then removes it", async () => {
+    await setWhen(TMP, when);
+    await setWhen(TMP, { trigger: "always_on", description: "Any support chat" });
+    expect((await parseRulespecFile(TMP)).when).toEqual({ trigger: "always_on", description: "Any support chat" });
+    await setWhen(TMP, null);
+    expect((await parseRulespecFile(TMP)).when).toBeUndefined();
+  });
+
+  it("refuses an invalid block and leaves the file as it was", async () => {
+    const before = await readFile(TMP, "utf-8");
+    await expect(setWhen(TMP, { trigger: "match", description: "x" })).rejects.toThrow(/request_starts_with/);
+    expect(await readFile(TMP, "utf-8")).toBe(before);
+  });
+
+  it("survives a rule edit", async () => {
+    await setWhen(TMP, when);
+    await removeRule(TMP, "greeting-tone");
+    expect((await parseRulespecFile(TMP)).when).toEqual(when);
   });
 });

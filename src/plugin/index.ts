@@ -1,10 +1,10 @@
 /**
  * rulespec — OpenClaw plugin entry.
  *
- * Registers 16 native tools so agents can manage rulespec files without
+ * Registers 17 native tools so agents can manage rulespec files without
  * shelling out to the `rulespec` CLI:
  *
- *   Setup:      rulespec_init, rulespec_set_domain
+ *   Setup:      rulespec_init, rulespec_set_domain, rulespec_set_when
  *   Rules:      rulespec_list, rulespec_add_rule, rulespec_edit_rule, rulespec_remove_rule
  *   Sources:    rulespec_add_source, rulespec_remove_source
  *   Examples:   rulespec_add_example, rulespec_remove_example,
@@ -30,7 +30,8 @@ import { compileRule, compileRules } from "../compiler.js";
 import { emitDirName, emitRulesMd } from "../emitter.js";
 import { parseRulespecFile } from "../parser.js";
 import { validate as schemaValidate } from "../schema.js";
-import type { Example, Intent, Rule, Source, SourceType } from "../schema.js";
+import { TRIGGERS } from "../schema.js";
+import type { Example, Intent, Rule, Source, SourceType, Trigger, When } from "../schema.js";
 import {
   addExample,
   addRule,
@@ -43,6 +44,7 @@ import {
   removeSource,
   replaceInFile,
   setDomain,
+  setWhen,
 } from "../writer.js";
 
 // ---- Config & API types ---------------------------------------------------
@@ -283,11 +285,49 @@ function register(api: PluginApi): void {
     },
   });
 
+  api.registerTool({
+    name: "rulespec_set_when",
+    description:
+      "Declare when the rule set applies, replacing any earlier declaration, or remove it with `clear: true` (the set then applies on every run). " +
+      "always_on: on every run. model_decision: only the description is shown; the agent reads the rules when its task fits. " +
+      "match: on a run whose first request starts with one of `request_starts_with`. manual: only when invoked by name.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        path: { type: "string" },
+        trigger: { type: "string", enum: TRIGGERS },
+        description: { type: "string", description: "One line: the situation these rules are for." },
+        request_starts_with: {
+          type: "array",
+          items: { type: "string" },
+          description: "With trigger match: text the run's first request starts with (case-sensitive).",
+        },
+        clear: { type: "boolean", description: "Remove the declaration instead." },
+      },
+    },
+    execute: async (params) => {
+      if (params.clear === true) {
+        await setWhen(pathOf(params), null);
+        return { ok: true };
+      }
+      if (typeof params.trigger !== "string" || typeof params.description !== "string") {
+        throw new Error("`trigger` and `description` are required (or pass `clear: true`)");
+      }
+      const when: When = { trigger: params.trigger as Trigger, description: params.description };
+      if (Array.isArray(params.request_starts_with)) {
+        when.request_starts_with = params.request_starts_with as string[];
+      }
+      await setWhen(pathOf(params), when);
+      return { ok: true };
+    },
+  });
+
   // ---- Rules ------------------------------------------------------------
 
   api.registerTool({
     name: "rulespec_list",
-    description: "Read a rulespec.yaml and return its domain, rules, sources, and examples.",
+    description: "Read a rulespec.yaml and return its domain, when it applies, rules, sources, and examples.",
     parameters: {
       type: "object",
       additionalProperties: false,
@@ -297,6 +337,7 @@ function register(api: PluginApi): void {
       const file = await parseRulespecFile(pathOf(params));
       return {
         domain: file.domain,
+        when: file.when ?? null,
         rules: file.rules.map((r) => ({
           id: r.id,
           rule: r.rule,
@@ -645,7 +686,7 @@ function register(api: PluginApi): void {
   });
 
   api.logger?.info(
-    `rulespec plugin loaded — 16 tools registered${
+    `rulespec plugin loaded — 17 tools registered${
       approvalEnabled ? "" : " (approval disabled)"
     }`,
   );

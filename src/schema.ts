@@ -30,10 +30,29 @@ export interface Rule {
   examples?: Example[];
 }
 
+export type Trigger = "always_on" | "model_decision" | "match" | "manual";
+
+/**
+ * When a rule set applies. Absent means always_on.
+ * - always_on: the whole set is in the agent's context on every run.
+ * - model_decision: only `description` is shown up front; the agent reads the
+ *   set when its task fits.
+ * - match: the whole set applies to a run whose starting request, after its
+ *   leading whitespace, begins with one of `request_starts_with`
+ *   (case-sensitive). Decided once per run, not per turn.
+ * - manual: only when someone invokes the set by name.
+ */
+export interface When {
+  trigger: Trigger;
+  description: string;
+  request_starts_with?: string[];
+}
+
 export interface RulespecFile {
   schema: string;
   domain: string;
   model?: string;
+  when?: When;
   sources?: Source[];
   rules: Rule[];
   examples?: Example[];
@@ -57,6 +76,81 @@ const VALID_SOURCE_TYPES: SourceType[] = [
   "structured",
 ];
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+export const TRIGGERS: Trigger[] = ["always_on", "model_decision", "match", "manual"];
+const WHEN_KEYS = ["trigger", "description", "request_starts_with"];
+/** The Agent Skills spec's limit on a SKILL.md description. */
+export const MAX_SKILL_DESCRIPTION = 1024;
+
+/** The SKILL.md description of a rule set that declares `when`. */
+export function whenSkillDescription(domain: string, description: string): string {
+  return `Business rules for ${domain}. Use when: ${description}`;
+}
+
+function validateWhen(when: unknown, domain: unknown, errors: ValidationError[]): void {
+  if (typeof when !== "object" || when === null || Array.isArray(when)) {
+    errors.push({ path: "when", message: "Expected an object" });
+    return;
+  }
+  const w = when as Record<string, unknown>;
+
+  for (const key of Object.keys(w)) {
+    if (!WHEN_KEYS.includes(key)) {
+      errors.push({
+        path: `when.${key}`,
+        message: `Unknown key. Expected only: ${WHEN_KEYS.join(", ")}`,
+      });
+    }
+  }
+
+  if (!TRIGGERS.includes(w.trigger as Trigger)) {
+    errors.push({
+      path: "when.trigger",
+      message: `Expected one of: ${TRIGGERS.join(", ")}. Got ${JSON.stringify(w.trigger)}`,
+    });
+  }
+
+  if (typeof w.description !== "string" || w.description.trim() === "") {
+    errors.push({ path: "when.description", message: "Expected a non-empty string" });
+  } else if (/[\r\n]/.test(w.description)) {
+    errors.push({ path: "when.description", message: "Must be a single line" });
+  } else if (typeof domain === "string") {
+    const length = whenSkillDescription(domain, w.description).length;
+    if (length > MAX_SKILL_DESCRIPTION) {
+      errors.push({
+        path: "when.description",
+        message: `Too long: the SKILL.md description it becomes ("Business rules for <domain>. Use when: ...") is ${length} characters, over the ${MAX_SKILL_DESCRIPTION} allowed`,
+      });
+    }
+  }
+
+  if (w.trigger === "match") {
+    const list = w.request_starts_with;
+    if (!Array.isArray(list) || list.length === 0) {
+      errors.push({
+        path: "when.request_starts_with",
+        message: "Expected a non-empty array of strings: trigger match needs at least one prefix",
+      });
+    } else {
+      list.forEach((prefix, i) => {
+        const p = `when.request_starts_with[${i}]`;
+        if (typeof prefix !== "string" || prefix.trim() === "") {
+          errors.push({ path: p, message: "Expected a non-empty string" });
+        } else if (prefix !== prefix.trimStart()) {
+          errors.push({
+            path: p,
+            message: "Must not start with whitespace: a request is matched after its leading whitespace is removed",
+          });
+        }
+      });
+    }
+  } else if (w.request_starts_with !== undefined) {
+    errors.push({
+      path: "when.request_starts_with",
+      message: "Only applies to trigger: match",
+    });
+  }
+}
 
 export function validate(data: unknown): ValidationResult {
   const errors: ValidationError[] = [];
@@ -85,6 +179,10 @@ export function validate(data: unknown): ValidationResult {
         message: `Expected format "provider/model-name" (e.g. "openai/gpt-4o"). Got ${JSON.stringify(obj.model)}`,
       });
     }
+  }
+
+  if (obj.when !== undefined) {
+    validateWhen(obj.when, obj.domain, errors);
   }
 
   if (obj.sources !== undefined) {
