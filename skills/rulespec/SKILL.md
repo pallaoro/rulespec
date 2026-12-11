@@ -113,7 +113,10 @@ rulespec validate                              # Check file against schema
 rulespec emit                                  # Generate skills/{domain}/SKILL.md
 rulespec emit --include-examples true          # Include examples in output
 rulespec emit --outdir <path>                  # Custom output dir (default: skills)
+rulespec emit --force                          # Overwrite another skill's SKILL.md (default: refuse)
 ```
+
+`emit` refuses to overwrite a `SKILL.md` that rulespec did not generate (another skill with the same name). Prefer a different `--domain` or `--outdir`; pass `--force` only when replacing that skill is intended.
 
 All commands accept `--file <path>` to specify a different file (auto-detected from `skills/*/rulespec.yaml`).
 

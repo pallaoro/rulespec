@@ -19,7 +19,7 @@ import { addRuleExampleCmd } from "./commands/add-rule-example.js";
 import { removeRuleExampleCmd } from "./commands/remove-rule-example.js";
 
 const SHORT_ALIASES: Record<string, string> = { a: "agent", g: "global" };
-const BOOLEAN_FLAGS = new Set(["global", "clear"]);
+const BOOLEAN_FLAGS = new Set(["global", "clear", "force"]);
 
 function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
@@ -165,6 +165,9 @@ Emit options:
   -g, --global            With --agent: use the agent's global skills dir
   --outdir <path>         Override: write to a custom directory
   --include-examples true Include examples in SKILL.md (default: false)
+  --force                 Overwrite an existing SKILL.md that rulespec did not
+                          generate (default: refuse, so another skill with the
+                          same name is never clobbered)
 
 Replace options:
   --old <text>            Text to find

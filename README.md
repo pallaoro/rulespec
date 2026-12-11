@@ -258,6 +258,7 @@ rulespec validate                      # Check file against schema
 rulespec emit                          # Generate skills/{domain}/SKILL.md
 rulespec emit --include-examples true  # Include examples in output
 rulespec emit --outdir <path>          # Custom output directory (default: skills)
+rulespec emit --force                  # Overwrite an existing SKILL.md rulespec did not generate
 ```
 
 All commands accept `--file <path>`. When omitted, rulespec auto-detects `skills/*/rulespec.yaml`.
