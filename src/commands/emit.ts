@@ -4,6 +4,7 @@ import { resolve, join, dirname } from "node:path";
 import { parseRulespecFile } from "../parser.js";
 import { emitRulesMd, emitDirName } from "../emitter.js";
 import { knownAgentDirs, resolveAgentDir } from "../agents.js";
+import { assertSafeToWrite } from "../skill-file.js";
 
 export async function emit(
   file: string,
@@ -11,6 +12,7 @@ export async function emit(
 ): Promise<void> {
   const includeExamples = flags["include-examples"] === "true";
   const global = flags.global === "true";
+  const force = flags.force === "true";
 
   if (flags.outdir && flags.agent) {
     console.error("--outdir and --agent are mutually exclusive");
@@ -41,18 +43,28 @@ export async function emit(
     }
   }
 
+  // Resolve and check every target first, so a collision writes nothing.
+  const plan: { targetDir: string; targetPath: string; md: string }[] = [];
   for (const f of sourceFiles) {
     const specFile = await parseRulespecFile(f);
     const md = emitRulesMd(specFile, { includeExamples });
-
     const targetDir = overrideBase
       ? resolve(overrideBase, emitDirName(specFile))
       : dirname(f);
-    await mkdir(targetDir, { recursive: true });
+    plan.push({ targetDir, targetPath: resolve(targetDir, "SKILL.md"), md });
+  }
 
-    const targetPath = resolve(targetDir, "SKILL.md");
-    await writeFile(targetPath, md, "utf-8");
-    console.log(`Emitted ${targetPath}`);
+  try {
+    for (const p of plan) await assertSafeToWrite(p.targetPath, force);
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
+
+  for (const p of plan) {
+    await mkdir(p.targetDir, { recursive: true });
+    await writeFile(p.targetPath, p.md, "utf-8");
+    console.log(`Emitted ${p.targetPath}`);
   }
 }
 

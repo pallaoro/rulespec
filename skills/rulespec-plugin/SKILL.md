@@ -54,7 +54,7 @@ This plugin registers **17 native OpenClaw tools** — call them directly instea
 |------|--------|--------------|
 | `rulespec_compile` | `{ rule_id?, path? }` | Compile one rule (when `rule_id` given) or all rules. Returns the compiled markdown. Does not write to disk. |
 | `rulespec_validate` | `{ path? }` | Validate a `rulespec.yaml` against the schema. Returns `{ valid: true }` or `{ valid: false, errors }`. |
-| `rulespec_emit` | `{ path?, include_examples?, agent?, global?, outdir? }` | Compile and write `SKILL.md` alongside the source (or to an override directory). Without `path`, every discovered `rulespec.yaml` is emitted. **Approval-gated** — see "Emit approval" below. |
+| `rulespec_emit` | `{ path?, include_examples?, agent?, global?, outdir?, force? }` | Compile and write `SKILL.md` alongside the source (or to an override directory). Without `path`, every discovered `rulespec.yaml` is emitted. Refuses to overwrite a `SKILL.md` that rulespec did not generate (another skill with the same name) unless `force: true`. **Approval-gated** — see "Emit approval" below. |
 
 ### Bulk
 | Tool | Inputs | What it does |

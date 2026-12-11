@@ -28,6 +28,7 @@ import { dirname, join, resolve } from "node:path";
 import { knownAgentDirs, resolveAgentDir } from "../agents.js";
 import { compileRule, compileRules } from "../compiler.js";
 import { emitDirName, emitRulesMd } from "../emitter.js";
+import { assertSafeToWrite } from "../skill-file.js";
 import { parseRulespecFile } from "../parser.js";
 import { validate as schemaValidate } from "../schema.js";
 import { TRIGGERS } from "../schema.js";
@@ -626,6 +627,7 @@ function register(api: PluginApi): void {
           description: "Emit into this agent's skills directory layout.",
         },
         global: { type: "boolean", description: "Use the agent's global skills directory (requires `agent`)." },
+        force: { type: "boolean", description: "Overwrite an existing SKILL.md that rulespec did not generate (another skill with the same name). Default: false — emit refuses." },
       },
     },
     execute: async (params) => {
@@ -648,17 +650,24 @@ function register(api: PluginApi): void {
       }
 
       const includeExamples = params.include_examples === true;
-      const emitted: string[] = [];
+      const force = params.force === true;
+      // Resolve and check every target first, so a collision writes nothing.
+      const plan: { targetDir: string; targetPath: string; md: string }[] = [];
       for (const f of sources) {
         const specFile = await parseRulespecFile(f);
         const md = emitRulesMd(specFile, { includeExamples });
         const targetDir = overrideBase
           ? resolve(overrideBase, emitDirName(specFile))
           : dirname(f);
-        await mkdir(targetDir, { recursive: true });
-        const targetPath = resolve(targetDir, "SKILL.md");
-        await writeFile(targetPath, md, "utf-8");
-        emitted.push(targetPath);
+        plan.push({ targetDir, targetPath: resolve(targetDir, "SKILL.md"), md });
+      }
+      for (const p of plan) await assertSafeToWrite(p.targetPath, force);
+
+      const emitted: string[] = [];
+      for (const p of plan) {
+        await mkdir(p.targetDir, { recursive: true });
+        await writeFile(p.targetPath, p.md, "utf-8");
+        emitted.push(p.targetPath);
       }
       return { paths: emitted };
     },
