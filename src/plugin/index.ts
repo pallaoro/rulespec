@@ -28,7 +28,7 @@ import { dirname, join, resolve } from "node:path";
 import { knownAgentDirs, resolveAgentDir } from "../agents.js";
 import { compileRule, compileRules } from "../compiler.js";
 import { emitDirName, emitRulesMd } from "../emitter.js";
-import { assertSafeToWrite } from "../skill-file.js";
+import { assertNoDuplicateTargets, assertSafeToWrite } from "../skill-file.js";
 import { parseRulespecFile } from "../parser.js";
 import { validate as schemaValidate } from "../schema.js";
 import { TRIGGERS } from "../schema.js";
@@ -190,13 +190,17 @@ function register(api: PluginApi): void {
         const toolName = event.toolName ?? event.tool;
         if (toolName !== "rulespec_emit") return;
         const sessionKey = event.context?.sessionKey ?? "";
-        if (skipPatterns.some((pattern) => sessionKey.includes(pattern))) {
+        const forced = (event.params as { force?: unknown } | undefined)?.force === true;
+        // Overwriting another skill is never auto-approved, even in a skipped session.
+        if (!forced && skipPatterns.some((pattern) => sessionKey.includes(pattern))) {
           return;
         }
         return {
           requireApproval: {
-            title: "Emit rulespec to SKILL.md?",
-            description: "`rulespec_emit` writes compiled SKILL.md files that any installed agent will subsequently follow.",
+            title: forced ? "Overwrite an existing skill with rulespec?" : "Emit rulespec to SKILL.md?",
+            description: forced
+              ? "`rulespec_emit` with `force` overwrites a SKILL.md that rulespec did not generate (another skill with the same name)."
+              : "`rulespec_emit` writes compiled SKILL.md files that any installed agent will subsequently follow.",
             severity: "warning",
             timeoutMs: approvalTimeoutMs,
             timeoutBehavior: approvalTimeoutBehavior,
@@ -661,6 +665,7 @@ function register(api: PluginApi): void {
           : dirname(f);
         plan.push({ targetDir, targetPath: resolve(targetDir, "SKILL.md"), md });
       }
+      assertNoDuplicateTargets(plan.map((p) => p.targetPath));
       for (const p of plan) await assertSafeToWrite(p.targetPath, force);
 
       const emitted: string[] = [];

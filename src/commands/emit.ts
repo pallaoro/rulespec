@@ -4,7 +4,7 @@ import { resolve, join, dirname } from "node:path";
 import { parseRulespecFile } from "../parser.js";
 import { emitRulesMd, emitDirName } from "../emitter.js";
 import { knownAgentDirs, resolveAgentDir } from "../agents.js";
-import { assertSafeToWrite } from "../skill-file.js";
+import { assertNoDuplicateTargets, assertSafeToWrite } from "../skill-file.js";
 
 export async function emit(
   file: string,
@@ -55,6 +55,7 @@ export async function emit(
   }
 
   try {
+    assertNoDuplicateTargets(plan.map((p) => p.targetPath));
     for (const p of plan) await assertSafeToWrite(p.targetPath, force);
   } catch (err) {
     console.error((err as Error).message);
