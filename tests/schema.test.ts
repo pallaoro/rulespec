@@ -235,6 +235,31 @@ describe("validate when", () => {
   });
 
   it("rejects unknown keys inside when", () => {
-    expect(errorsOf({ trigger: "always_on", description: "x", globs: "**/*.ts" })[0].path).toBe("when.globs");
+    const errors = errorsOf({ trigger: "always_on", description: "x", globs: "**/*.ts" });
+    expect(errors[0].path).toBe("when.globs");
+  });
+});
+
+describe("validate check_mode", () => {
+  it("accepts omitted check_mode and every supported check_mode value", () => {
+    expect(validate(validBase).ok).toBe(true);
+    for (const check_mode of ["process", "pdf_content", "off"]) {
+      const result = validate({
+        ...validBase,
+        rules: [{ ...validBase.rules[0], check_mode }],
+      });
+      expect(result.ok, check_mode).toBe(true);
+    }
+  });
+
+  it("rejects invalid check_mode values", () => {
+    const result = validate({
+      ...validBase,
+      rules: [{ ...validBase.rules[0], check_mode: "llm_judge" }],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].path).toBe("rules[0].check_mode");
+    }
   });
 });

@@ -6,14 +6,15 @@
 // via `openclaw plugins install rulespec`.
 export { default } from "./plugin/index.js";
 
-export type { Intent, Rule, RulespecFile, Source, Example, Trigger, When } from "./schema.js";
+export type { CheckMode, Intent, Rule, RulespecFile, Source, Example, Trigger, When, ValidationError } from "./schema.js";
 export type { CompileOptions } from "./compiler.js";
 export type { EmitOptions } from "./emitter.js";
 export { compileRule, compileRules } from "./compiler.js";
-export { emitRulesMd, emitDirName } from "./emitter.js";
+export { emitRulesBody, emitRulesMd, emitDirName } from "./emitter.js";
+export { parseRulespecYaml, serializeRulespecYaml } from "./core.js";
 export { generatePrompt } from "./generate.js";
 export { parseRulespecFile } from "./parser.js";
-export { validate, TRIGGERS } from "./schema.js";
+export { validate, TRIGGERS, CHECK_MODES } from "./schema.js";
 export {
   addRule,
   editRule,

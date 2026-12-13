@@ -78,15 +78,12 @@ export interface EmitOptions {
   includeExamples?: boolean;
 }
 
-export function emitRulesMd(
+export function emitRulesBody(
   file: RulespecFile,
   options: EmitOptions = {},
 ): string {
   const { includeExamples = false } = options;
   const parts: string[] = [];
-
-  parts.push(frontmatter(file));
-  parts.push("");
 
   // Sources
   if (file.sources && file.sources.length > 0) {
@@ -136,6 +133,13 @@ export function emitRulesMd(
   }
 
   return parts.join("\n");
+}
+
+export function emitRulesMd(
+  file: RulespecFile,
+  options: EmitOptions = {},
+): string {
+  return `${frontmatter(file)}\n\n${emitRulesBody(file, options)}`;
 }
 
 export function emitDirName(file: RulespecFile): string {

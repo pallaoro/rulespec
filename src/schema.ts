@@ -1,5 +1,7 @@
 export type Intent = "enforce" | "inform" | "suggest";
 
+export type CheckMode = "process" | "pdf_content" | "off";
+
 export type SourceType =
   | "document"
   | "api"
@@ -27,6 +29,7 @@ export interface Rule {
   context: string;
   intent: Intent;
   prompt: string;
+  check_mode?: CheckMode;
   examples?: Example[];
 }
 
@@ -78,6 +81,7 @@ const VALID_SOURCE_TYPES: SourceType[] = [
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 export const TRIGGERS: Trigger[] = ["always_on", "model_decision", "match", "manual"];
+export const CHECK_MODES: CheckMode[] = ["process", "pdf_content", "off"];
 const WHEN_KEYS = ["trigger", "description", "request_starts_with"];
 /** The Agent Skills spec's limit on a SKILL.md description. */
 export const MAX_SKILL_DESCRIPTION = 1024;
@@ -348,6 +352,13 @@ export function validate(data: unknown): ValidationResult {
 
     if (r.prompt !== undefined && typeof r.prompt !== "string") {
       errors.push({ path: `${prefix}.prompt`, message: "Expected a string" });
+    }
+
+    if (r.check_mode !== undefined && !CHECK_MODES.includes(r.check_mode as CheckMode)) {
+      errors.push({
+        path: `${prefix}.check_mode`,
+        message: `Expected one of: ${CHECK_MODES.join(", ")}. Got ${JSON.stringify(r.check_mode)}`,
+      });
     }
 
     if (r.examples !== undefined) {

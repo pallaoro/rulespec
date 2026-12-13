@@ -113,7 +113,7 @@ export async function addRule(path: string, rule: Rule): Promise<void> {
 export async function editRule(
   path: string,
   id: string,
-  updates: Partial<Pick<Rule, "rule" | "context" | "intent">>,
+  updates: Partial<Pick<Rule, "rule" | "context" | "intent" | "check_mode">>,
 ): Promise<void> {
   const file = await readAndValidate(path);
 
@@ -125,6 +125,7 @@ export async function editRule(
   if (updates.rule !== undefined) rule.rule = updates.rule;
   if (updates.context !== undefined) rule.context = updates.context;
   if (updates.intent !== undefined) rule.intent = updates.intent;
+  if (updates.check_mode !== undefined) rule.check_mode = updates.check_mode;
   rule.prompt = compileRule(rule);
 
   await writeFile(path, stringify(file), "utf-8");
