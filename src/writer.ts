@@ -130,7 +130,6 @@ export async function editRule(
   } else if (updates.check_mode !== undefined) {
     rule.check_mode = updates.check_mode;
   }
-  rule.prompt = compileRule(rule);
 
   const result = validate(file);
   if (!result.ok) {
@@ -140,6 +139,7 @@ export async function editRule(
     throw new Error(`Invalid rulespec file:\n${messages}`);
   }
 
+  rule.prompt = compileRule(rule);
   await writeFile(path, stringify(file), "utf-8");
 }
 
