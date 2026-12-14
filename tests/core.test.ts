@@ -49,6 +49,34 @@ describe("rulespec/core", () => {
     expect(roundTrip.rules[0].check_mode).toBe("pdf_content");
   });
 
+  it("validates and emits optional actual (production correction) on examples", () => {
+    const yaml = [
+      "schema: rulespec/v1",
+      "domain: Order Intake",
+      "rules:",
+      "  - id: status-01",
+      "    context: When saving a werkbon",
+      "    rule: Always keep status 01 Nieuw binnen",
+      "    intent: enforce",
+      "examples:",
+      "  - input:",
+      "      email: Order 12",
+      "    actual:",
+      "      status: 03 In uitvoering",
+      "    output:",
+      "      status: 01 Nieuw binnen",
+      "    note: Never mark ready for planning",
+    ].join("\n");
+    const parsed = parseRulespecYaml(yaml);
+    expect(parsed.examples?.[0]?.actual).toEqual({ status: "03 In uitvoering" });
+    const body = emitRulesBody(parsed, { includeExamples: true });
+    expect(body).toContain("## Expected Behavior");
+    expect(body).toContain("**Avoid (went wrong):**");
+    expect(body).toContain("status: 03 In uitvoering");
+    expect(body).toContain("**Expected output:**");
+    expect(body).toContain("status: 01 Nieuw binnen");
+  });
+
   it("keeps core and its transitive modules free of node:* imports", () => {
     for (const file of ["core.ts", "schema.ts", "compiler.ts", "emitter.ts"]) {
       const src = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");

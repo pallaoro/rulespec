@@ -126,6 +126,11 @@ export function emitRulesBody(
       parts.push("**Input:**");
       parts.push(`\`\`\`yaml\n${stringify(ex.input).trim()}\n\`\`\``);
       parts.push("");
+      if (ex.actual) {
+        parts.push("**Avoid (went wrong):**");
+        parts.push(`\`\`\`yaml\n${stringify(ex.actual).trim()}\n\`\`\``);
+        parts.push("");
+      }
       parts.push("**Expected output:**");
       parts.push(`\`\`\`yaml\n${stringify(ex.output).trim()}\n\`\`\``);
       parts.push("");

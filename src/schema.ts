@@ -20,6 +20,8 @@ export interface Source {
 export interface Example {
   input: Record<string, unknown>;
   output: Record<string, unknown>;
+  /** Optional wrong/actual output observed in production, for contrastive correction examples. */
+  actual?: Record<string, unknown>;
   note?: string;
 }
 
@@ -291,6 +293,16 @@ export function validate(data: unknown): ValidationResult {
           });
         }
 
+        if (
+          e.actual !== undefined &&
+          (typeof e.actual !== "object" || e.actual === null || Array.isArray(e.actual))
+        ) {
+          errors.push({
+            path: `${prefix}.actual`,
+            message: "Expected an object",
+          });
+        }
+
         if (e.note !== undefined && typeof e.note !== "string") {
           errors.push({
             path: `${prefix}.note`,
@@ -396,6 +408,23 @@ export function validate(data: unknown): ValidationResult {
             errors.push({
               path: `${ep}.output`,
               message: "Expected an object",
+            });
+          }
+
+          if (
+            ex.actual !== undefined &&
+            (typeof ex.actual !== "object" || ex.actual === null || Array.isArray(ex.actual))
+          ) {
+            errors.push({
+              path: `${ep}.actual`,
+              message: "Expected an object",
+            });
+          }
+
+          if (ex.note !== undefined && typeof ex.note !== "string") {
+            errors.push({
+              path: `${ep}.note`,
+              message: "Expected a string",
             });
           }
         }
