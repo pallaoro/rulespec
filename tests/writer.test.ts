@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { addRule, removeRule, setWhen } from "../src/writer.js";
+import { addRule, editRule, removeRule, setWhen } from "../src/writer.js";
 import { readFile } from "node:fs/promises";
 import { parse } from "yaml";
 import { parseRulespecFile } from "../src/parser.js";
@@ -109,5 +109,25 @@ describe("setWhen", () => {
     await setWhen(TMP, when);
     await removeRule(TMP, "greeting-tone");
     expect((await parseRulespecFile(TMP)).when).toEqual(when);
+  });
+});
+
+describe("editRule", () => {
+  it("sets and clears optional check_mode", async () => {
+    await editRule(TMP, "refund-window", { check_mode: "pdf_content" });
+    let file = await parseRulespecFile(TMP);
+    expect(file.rules.find((r) => r.id === "refund-window")?.check_mode).toBe("pdf_content");
+
+    await editRule(TMP, "refund-window", { check_mode: null });
+    file = await parseRulespecFile(TMP);
+    expect(file.rules.find((r) => r.id === "refund-window")?.check_mode).toBeUndefined();
+  });
+
+  it("refuses invalid updates and leaves the file unchanged", async () => {
+    const before = await readFile(TMP, "utf-8");
+    await expect(
+      editRule(TMP, "refund-window", { check_mode: "bogus" as unknown as "process" }),
+    ).rejects.toThrow(/check_mode/);
+    expect(await readFile(TMP, "utf-8")).toBe(before);
   });
 });

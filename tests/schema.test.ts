@@ -263,3 +263,61 @@ describe("validate check_mode", () => {
     }
   });
 });
+
+describe("validate example actual and rule-level note", () => {
+  it("rejects non-object actual on top-level examples", () => {
+    for (const bad of [null, ["a"], "oops"]) {
+      const result = validate({
+        ...validBase,
+        examples: [{ input: { a: 1 }, actual: bad, output: { b: 2 } }],
+      });
+      expect(result.ok, JSON.stringify(bad)).toBe(false);
+      if (!result.ok) {
+        expect(result.errors[0].path).toBe("examples[0].actual");
+      }
+    }
+  });
+
+  it("accepts valid rule-level example actual/note and rejects invalid types", () => {
+    const ok = validate({
+      ...validBase,
+      rules: [
+        {
+          ...validBase.rules[0],
+          examples: [{ input: { a: 1 }, actual: { x: 0 }, output: { b: 2 }, note: "Keep x=2" }],
+        },
+      ],
+    });
+    expect(ok.ok).toBe(true);
+
+    for (const bad of [null, ["a"], 42]) {
+      const badActual = validate({
+        ...validBase,
+        rules: [
+          {
+            ...validBase.rules[0],
+            examples: [{ input: { a: 1 }, actual: bad, output: { b: 2 } }],
+          },
+        ],
+      });
+      expect(badActual.ok, JSON.stringify(bad)).toBe(false);
+      if (!badActual.ok) {
+        expect(badActual.errors[0].path).toBe("rules[0].examples[0].actual");
+      }
+    }
+
+    const badNote = validate({
+      ...validBase,
+      rules: [
+        {
+          ...validBase.rules[0],
+          examples: [{ input: { a: 1 }, output: { b: 2 }, note: 123 }],
+        },
+      ],
+    });
+    expect(badNote.ok).toBe(false);
+    if (!badNote.ok) {
+      expect(badNote.errors[0].path).toBe("rules[0].examples[0].note");
+    }
+  });
+});
