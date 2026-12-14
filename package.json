@@ -1,6 +1,6 @@
 {
   "name": "rulespec",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Business rules as structured data, compiled into LLM-ready markdown prompts",
   "type": "module",
   "main": "./dist/index.js",
@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
     }
   },
   "bin": {

@@ -235,6 +235,89 @@ describe("validate when", () => {
   });
 
   it("rejects unknown keys inside when", () => {
-    expect(errorsOf({ trigger: "always_on", description: "x", globs: "**/*.ts" })[0].path).toBe("when.globs");
+    const errors = errorsOf({ trigger: "always_on", description: "x", globs: "**/*.ts" });
+    expect(errors[0].path).toBe("when.globs");
+  });
+});
+
+describe("validate check_mode", () => {
+  it("accepts omitted check_mode and every supported check_mode value", () => {
+    expect(validate(validBase).ok).toBe(true);
+    for (const check_mode of ["process", "pdf_content", "off"]) {
+      const result = validate({
+        ...validBase,
+        rules: [{ ...validBase.rules[0], check_mode }],
+      });
+      expect(result.ok, check_mode).toBe(true);
+    }
+  });
+
+  it("rejects invalid check_mode values", () => {
+    const result = validate({
+      ...validBase,
+      rules: [{ ...validBase.rules[0], check_mode: "llm_judge" }],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].path).toBe("rules[0].check_mode");
+    }
+  });
+});
+
+describe("validate example actual and rule-level note", () => {
+  it("rejects non-object actual on top-level examples", () => {
+    for (const bad of [null, ["a"], "oops"]) {
+      const result = validate({
+        ...validBase,
+        examples: [{ input: { a: 1 }, actual: bad, output: { b: 2 } }],
+      });
+      expect(result.ok, JSON.stringify(bad)).toBe(false);
+      if (!result.ok) {
+        expect(result.errors[0].path).toBe("examples[0].actual");
+      }
+    }
+  });
+
+  it("accepts valid rule-level example actual/note and rejects invalid types", () => {
+    const ok = validate({
+      ...validBase,
+      rules: [
+        {
+          ...validBase.rules[0],
+          examples: [{ input: { a: 1 }, actual: { x: 0 }, output: { b: 2 }, note: "Keep x=2" }],
+        },
+      ],
+    });
+    expect(ok.ok).toBe(true);
+
+    for (const bad of [null, ["a"], 42]) {
+      const badActual = validate({
+        ...validBase,
+        rules: [
+          {
+            ...validBase.rules[0],
+            examples: [{ input: { a: 1 }, actual: bad, output: { b: 2 } }],
+          },
+        ],
+      });
+      expect(badActual.ok, JSON.stringify(bad)).toBe(false);
+      if (!badActual.ok) {
+        expect(badActual.errors[0].path).toBe("rules[0].examples[0].actual");
+      }
+    }
+
+    const badNote = validate({
+      ...validBase,
+      rules: [
+        {
+          ...validBase.rules[0],
+          examples: [{ input: { a: 1 }, output: { b: 2 }, note: 123 }],
+        },
+      ],
+    });
+    expect(badNote.ok).toBe(false);
+    if (!badNote.ok) {
+      expect(badNote.errors[0].path).toBe("rules[0].examples[0].note");
+    }
   });
 });

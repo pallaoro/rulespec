@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { parse, stringify } from "yaml";
-import { validate, type Rule, type Source, type Example, type When } from "./schema.js";
+import { validate, type CheckMode, type Rule, type Source, type Example, type When } from "./schema.js";
 import { compileRule } from "./compiler.js";
 
 async function readAndValidate(path: string) {
@@ -113,7 +113,7 @@ export async function addRule(path: string, rule: Rule): Promise<void> {
 export async function editRule(
   path: string,
   id: string,
-  updates: Partial<Pick<Rule, "rule" | "context" | "intent">>,
+  updates: Partial<Pick<Rule, "rule" | "context" | "intent">> & { check_mode?: CheckMode | null },
 ): Promise<void> {
   const file = await readAndValidate(path);
 
@@ -125,8 +125,21 @@ export async function editRule(
   if (updates.rule !== undefined) rule.rule = updates.rule;
   if (updates.context !== undefined) rule.context = updates.context;
   if (updates.intent !== undefined) rule.intent = updates.intent;
-  rule.prompt = compileRule(rule);
+  if (updates.check_mode === null) {
+    delete rule.check_mode;
+  } else if (updates.check_mode !== undefined) {
+    rule.check_mode = updates.check_mode;
+  }
 
+  const result = validate(file);
+  if (!result.ok) {
+    const messages = result.errors
+      .map((e) => `  ${e.path}: ${e.message}`)
+      .join("\n");
+    throw new Error(`Invalid rulespec file:\n${messages}`);
+  }
+
+  rule.prompt = compileRule(rule);
   await writeFile(path, stringify(file), "utf-8");
 }
 
